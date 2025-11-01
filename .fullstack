@@ -1,0 +1,77 @@
+const express = require("express");
+const path = require("path");
+const fs = require("fs");
+const cors = require("cors");
+const app = express();
+const PORT = 5000;
+
+app.use(cors());
+app.use(express.static(path.join(__dirname, "frontend_build")));
+
+const products = [
+  { id: 1, name: "Laptop", price: 75000 },
+  { id: 2, name: "Smartphone", price: 30000 },
+  { id: 3, name: "Headphones", price: 2500 },
+  { id: 4, name: "Smartwatch", price: 12000 }
+];
+
+app.get("/api/products", (req, res) => {
+  res.json(products);
+});
+
+const frontendHTML = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fullstack Integration</title>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script crossorigin src="https://unpkg.com/axios/dist/axios.min.js"></script>
+<script crossorigin src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+function App() {
+  const [products, setProducts] = React.useState([]);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState("");
+  React.useEffect(() => {
+    axios.get("/api/products")
+      .then(res => { setProducts(res.data); setLoading(false); })
+      .catch(() => { setError("Error fetching products"); setLoading(false); });
+  }, []);
+  if (loading) return <h2 style={{textAlign:"center"}}>Loading...</h2>;
+  if (error) return <h2 style={{textAlign:"center",color:"red"}}>{error}</h2>;
+  return (
+    <div style={{padding:"20px",textAlign:"center"}}>
+      <h1>🛍️ Product List</h1>
+      <div style={{display:"flex",flexWrap:"wrap",justifyContent:"center",gap:"20px",marginTop:"20px"}}>
+        {products.map(p => (
+          <div key={p.id} style={{border:"1px solid #ddd",borderRadius:"10px",padding:"15px",width:"200px",boxShadow:"0 2px 5px rgba(0,0,0,0.1)"}}>
+            <h3>{p.name}</h3>
+            <p>💰 Price: ₹{p.price}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
+`;
+
+if (!fs.existsSync(path.join(__dirname, "frontend_build"))) {
+  fs.mkdirSync(path.join(__dirname, "frontend_build"));
+  fs.writeFileSync(path.join(__dirname, "frontend_build/index.html"), frontendHTML);
+}
+
+app.get("*", (req, res) => {
+  res.sendFile(path.join(__dirname, "frontend_build/index.html"));
+});
+
+app.listen(PORT, () => console.log(\`Server running at http://localhost:\${PORT}\`));
